@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101312" />
+    <meta name="description" content="A browser-local pixel rearrangement engine. Give it a source image and a target, then watch real mathematical placement trials." />
+    <title>Pixel / Machine</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="wordmark" href="./" aria-label="Pixel Machine home"><span class="pixel-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PIXEL <span class="slash">/</span> MACHINE</a>
+        <span class="local-badge"><span aria-hidden="true"></span>RUNS ON YOUR DEVICE</span>
+      </header>
+
+      <main>
+        <div class="intro">
+          <div>
+            <p class="eyebrow">IMAGE RECONSTRUCTION LAB</p>
+            <h1>Every pixel. <span>A new place.</span></h1>
+            <p class="intro-copy">One image’s pixels. Another image’s shape. Watch the machine find the fit.</p>
+          </div>
+          <p class="intro-note">NO GENERATED COLORS.<br />JUST BETTER PLACEMENTS.</p>
+        </div>
+
+        <div class="workspace">
+          <section class="viewer" aria-label="Image reconstruction viewer">
+            <div class="viewer-toolbar">
+              <div class="run-state"><span id="status">READY</span><span class="toolbar-divider" aria-hidden="true"></span><span id="phase">Awaiting a run</span></div>
+              <div class="view-switch" role="group" aria-label="Displayed image">
+                <button id="viewResult" class="selected" type="button" aria-pressed="true">Result</button>
+                <button id="viewTarget" type="button" aria-pressed="false">Target</button>
+                <button id="viewSource" type="button" aria-pressed="false">Source</button>
+              </div>
+            </div>
+            <div class="canvas-stage" id="canvasStage">
+              <canvas id="resultCanvas" width="256" height="256" aria-label="Current arrangement of source pixels">Your browser needs canvas support to display the result.</canvas>
+              <div class="canvas-corner top-left" aria-hidden="true"></div><div class="canvas-corner top-right" aria-hidden="true"></div><div class="canvas-corner bottom-left" aria-hidden="true"></div><div class="canvas-corner bottom-right" aria-hidden="true"></div>
+            </div>
+            <div class="trial-bar"><label class="check-label"><input id="showTrials" type="checkbox" checked /><span>Show placement trials</span></label><span id="trialInfo">Real tests. Instant swaps. No tweening.</span></div>
+            <div class="progress-track"><progress id="progress" max="1" value="0" aria-label="Optimization progress"></progress></div>
+            <dl class="metrics" aria-label="Optimization metrics">
+              <div><dt>PIXELS</dt><dd id="pixelCount">—</dd></div>
+              <div><dt>TESTED</dt><dd id="attempts">0</dd></div>
+              <div><dt>ACCEPTED</dt><dd id="accepted">0</dd></div>
+              <div><dt>ERROR</dt><dd id="errorMetric">—</dd></div>
+              <div><dt>IMPROVEMENT</dt><dd id="gain">—</dd></div>
+              <div><dt>COMPUTE TIME</dt><dd id="elapsed">0.0s</dd></div>
+            </dl>
+          </section>
+
+          <aside class="controls" aria-label="Images and machine settings">
+            <section class="control-section inputs-section" aria-labelledby="inputHeading">
+              <div class="section-heading"><h2 id="inputHeading">THE MATERIAL</h2><button id="loadDemo" class="text-button" type="button">Load demo</button></div>
+              <label class="image-input" id="sourceDrop" for="sourceInput">
+                <span class="thumbnail"><canvas id="sourceCanvas" width="80" height="80" aria-label="Source image preview"></canvas><span class="upload-symbol" aria-hidden="true">+</span></span>
+                <span class="upload-copy"><span class="input-kind">Source image</span><span id="sourceName" class="file-name">Choose or drop an image</span><span class="file-hint">The pixels we work with</span></span>
+                <input id="sourceInput" type="file" accept="image/*" aria-label="Choose source image" />
+              </label>
+              <label class="image-input" id="targetDrop" for="targetInput">
+                <span class="thumbnail"><canvas id="targetCanvas" width="80" height="80" aria-label="Target image preview"></canvas><span class="upload-symbol" aria-hidden="true">+</span></span>
+                <span class="upload-copy"><span class="input-kind">Target image</span><span id="targetName" class="file-name">Choose or drop an image</span><span class="file-hint">The image we aim for</span></span>
+                <input id="targetInput" type="file" accept="image/*" aria-label="Choose target image" />
+              </label>
+              <button id="swapImages" class="text-button swap-button" type="button"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><rect x="2" y="2" width="7" height="7" stroke="currentColor"/><rect x="7" y="7" width="7" height="7" fill="#151918" stroke="currentColor"/></svg>Swap source & target</button>
+            </section>
+
+            <section class="control-section" aria-labelledby="machineHeading">
+              <div class="section-heading"><h2 id="machineHeading">THE MACHINE</h2><span class="section-note">LOCAL WORKER</span></div>
+              <div class="setting-row"><label for="resolution">Working resolution</label><select id="resolution"><option value="64">64 px</option><option value="128" selected>128 px</option><option value="256">256 px</option><option value="512">512 px</option></select></div>
+              <p class="setting-hint">Longest edge. Up to 262,144 pixels at 512 × 512.</p>
+              <div class="setting-row"><label for="quality">Search depth</label><select id="quality"><option value="fast">Fast</option><option value="balanced" selected>Balanced</option><option value="deep">Deep</option></select></div>
+              <div class="setting-row"><label for="fit">Image fit</label><select id="fit"><option value="cover" selected>Fill / crop</option><option value="contain">Fit / letterbox</option></select></div>
+            </section>
+
+            <section class="control-section playback-section" aria-labelledby="playbackHeading">
+              <div class="section-heading"><h2 id="playbackHeading">THE PROCESS</h2></div>
+              <div class="setting-row"><label for="speed">Playback</label><select id="speed"><option value="inspect">Inspect · one trial</option><option value="normal">Normal</option><option value="warp" selected>Timewarp</option></select></div>
+              <p class="setting-hint">Watch individual tests or race through the search.</p>
+              <button id="run" class="primary-button" type="button"><span class="run-icon" aria-hidden="true">▶</span>Run machine</button>
+              <div class="transport"><button id="pause" type="button" disabled>Pause</button><button id="step" type="button" disabled>Step</button><button id="reset" type="button">Reset</button></div>
+              <button id="download" class="download-button" type="button" disabled>Export PNG</button>
+              <p id="message" class="message" role="status" aria-live="polite">Load two images or try the demo to begin.</p>
+            </section>
+          </aside>
+        </div>
+
+        <details class="method-note">
+          <summary>What the machine optimizes</summary>
+          <div class="method-copy"><p>The machine searches for a better one-to-one assignment of source pixels to target positions using OKLab perceptual color distance, hierarchical color transport, exact assignments within small groups, and guided refinement. Each accepted proposal lowers the error. “Tested” counts proposals after initial planning; compute time excludes playback delays.</p><p>Inspect mode exposes one real proposal per frame, including rejected tests. Normal and Timewarp batch proposals and show the most recent trial. Green marks an accepted placement; orange marks a rejected candidate. Pixels snap instantly. Trial markers are excluded from PNG exports.</p><p>Images are sampled to the working resolution using nearest-neighbor sampling first. Transparency and letterboxing use a dark matte (#111111). The optimizer then preserves that sampled pixel collection exactly. A source palette that differs from the target limits the match. Large assignments use an approximation; a global optimum is not guaranteed.</p><p>Use browser-supported image files such as PNG, JPEG, WebP, AVIF, GIF, or SVG, up to 40 MB and 80 megapixels. Animated files use one still frame. All image processing happens in your browser. Your uploads stay on this device.</p></div>
+        </details>
+      </main>
+      <footer><span>PIXEL / MACHINE</span><span>Same pixels. Different possibilities.</span></footer>
+    </div>
+  </body>
+</html>
