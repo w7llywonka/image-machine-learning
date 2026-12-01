@@ -41,7 +41,7 @@ No dependency installation is required. The build copies the application into `d
 | Normal | Up to 512 proposals per frame. |
 | Timewarp | Up to 16,384 proposals per frame, with no deliberate viewing delay. |
 
-Normal and Timewarp show the most recent trial in each batch, not every intermediate proposal. Playback changes batching and viewing delays, not the search order or final result for the same inputs and settings. A proposal may be a two-pixel swap, a larger permutation cycle, or a small exact assignment. The tested and accepted counters count proposals, not individual pixels.
+Normal and Timewarp show the most recent trial in each batch, not every intermediate proposal. Playback changes batching and viewing delays, not the search order or final result for the same inputs and settings. A proposal may be a two-pixel swap, a larger permutation cycle, or a small exact assignment. Rejected proposals preview up to eight affected pixels; larger previews are labeled partial. Completed images show only the accepted arrangement. The tested and accepted counters count proposals, not individual pixels.
 
 The compute-time metric includes optimizer preparation and worker search time. It excludes playback delays, drawing, and time spent paused. Actual wall-clock duration depends on device performance, image dimensions, and playback speed.
 

@@ -37,14 +37,13 @@ function render() {
   // The exported image always uses the accepted state. Trial overlays are display-only.
   drawPixels(ui.resultCanvas, pixels, width, height);
   ui.resultCanvas.setAttribute('aria-label', `${view} image, ${width} by ${height} pixels`);
-  if (view === 'result' && ui.showTrials.checked && stats?.trial) {
+  if (view === 'result' && ui.showTrials.checked && stats?.trial && !stats.done) {
     const trial = stats.trial;
     const context = ui.resultCanvas.getContext('2d');
-    if (!trial.accepted && trial.kind === 'swap' && trial.a !== trial.b) {
-      for (const [to, from] of [[trial.a, trial.b], [trial.b, trial.a]]) {
-        const i = from * 4;
-        context.fillStyle = `rgba(${pixels[i]},${pixels[i + 1]},${pixels[i + 2]},${pixels[i + 3] / 255})`;
-        context.fillRect(to % width, Math.floor(to / width), 1, 1);
+    if (!trial.accepted && trial.preview) {
+      for (const { position, rgba } of trial.preview) {
+        context.fillStyle = `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${rgba[3] / 255})`;
+        context.fillRect(position % width, Math.floor(position / width), 1, 1);
       }
     }
     context.strokeStyle = trial.accepted ? '#a8f0ba' : '#ffaf75';
@@ -90,11 +89,15 @@ function showStats(next) {
   ui.gain.textContent = `${Math.max(0, gain).toFixed(1)}%`;
   ui.elapsed.textContent = `${((next.elapsedMs || 0) / 1000).toFixed(1)}s`;
   const trial = next.trial;
-  if (trial) {
+  if (next.done) {
+    ui.trialInfo.textContent = 'Complete. Every sampled source pixel accounted for.';
+    delete ui.trialInfo.dataset.accepted;
+  } else if (trial) {
     const delta = trial.after - trial.before;
     const coords = position => `(${position % sampled.width}, ${Math.floor(position / sampled.width)})`;
     const kind = trial.kind === 'swap' ? 'swap' : `${trial.count || 2}-pixel ${trial.kind || 'assignment'}`;
-    ui.trialInfo.textContent = `${trial.accepted ? 'Accepted' : 'Rejected'} ${kind} · ${coords(trial.a)} / ${coords(trial.b)} · Δ ${Number.isFinite(delta) ? delta.toFixed(4) : '—'}`;
+    const partial = !trial.accepted && trial.count > (trial.preview?.length || 0) ? ` · preview ${trial.preview?.length || 0}/${trial.count}` : '';
+    ui.trialInfo.textContent = `${trial.accepted ? 'Accepted' : 'Rejected'} ${kind} · ${coords(trial.a)} / ${coords(trial.b)} · Δ ${Number.isFinite(delta) ? delta.toFixed(4) : '—'}${partial}`;
     ui.trialInfo.dataset.accepted = String(trial.accepted);
   } else {
     ui.trialInfo.textContent = next.done ? 'Optimization complete. Every sampled source pixel accounted for.' : 'Preparing the color transport search…';
@@ -186,6 +189,7 @@ function start(auto = true) {
   try { worker = new Worker(new URL('./optimizer.worker.js', import.meta.url), { type: 'module' }); }
   catch (error) { stop(); controls(); message(`Could not start the optimizer: ${error.message}`, true); return; }
   worker.onerror = event => {
+    if (runId !== id) return;
     stop(); controls(); message(`The optimizer stopped: ${event.message || 'browser worker unavailable'}. Try a smaller resolution.`, true);
   };
   worker.onmessage = ({ data }) => {
